@@ -1,0 +1,810 @@
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Inter:wght@300;400;500&display=swap');
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  #app {
+    min-height: 100vh;
+    background: #020b18;
+    font-family: 'Inter', sans-serif;
+    color: #e8f4ff;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Star field */
+  #starfield {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 0;
+  }
+
+  /* Navigation */
+  #nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; justify-content: center; gap: 6px;
+    padding: 14px 16px;
+    background: linear-gradient(to bottom, rgba(2,11,24,0.95), transparent);
+  }
+  .nav-btn {
+    background: rgba(30,70,130,0.35);
+    border: 1px solid rgba(100,160,255,0.3);
+    color: #a8d4ff;
+    font-size: 11px; font-weight: 500;
+    padding: 7px 13px;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: all 0.3s;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+  }
+  .nav-btn:hover, .nav-btn.active {
+    background: rgba(50,120,220,0.55);
+    border-color: rgba(150,200,255,0.7);
+    color: #e8f4ff;
+  }
+
+  /* Sections */
+  .section {
+    display: none;
+    position: relative; z-index: 10;
+    min-height: 100vh;
+    padding: 80px 20px 40px;
+    max-width: 700px;
+    margin: 0 auto;
+  }
+  .section.active { display: block; }
+
+  /* Welcome */
+  #welcome {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center; min-height: 100vh;
+    padding: 20px;
+  }
+  .welcome-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 42px; font-weight: 600;
+    color: #c8e8ff;
+    letter-spacing: 1px;
+    line-height: 1.2;
+    margin-bottom: 12px;
+    text-shadow: 0 0 40px rgba(100,160,255,0.4);
+  }
+  .welcome-sub {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 17px;
+    color: #6aacdf;
+    margin-bottom: 40px;
+  }
+  .enter-btn {
+    background: rgba(40,100,200,0.4);
+    border: 1px solid rgba(120,180,255,0.5);
+    color: #c8e8ff;
+    font-size: 14px;
+    padding: 12px 32px;
+    border-radius: 30px;
+    cursor: pointer;
+    transition: all 0.4s;
+    letter-spacing: 1px;
+  }
+  .enter-btn:hover {
+    background: rgba(60,140,255,0.45);
+    border-color: rgba(160,210,255,0.8);
+    transform: scale(1.04);
+  }
+
+  /* Section headings */
+  .sec-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 26px; font-weight: 600;
+    color: #c8e8ff;
+    text-align: center;
+    margin-bottom: 6px;
+  }
+  .sec-sub {
+    font-size: 13px; color: #5a90c0;
+    text-align: center; margin-bottom: 30px;
+    font-style: italic;
+  }
+
+  /* Sky / Constellation */
+  #sky-canvas {
+    width: 100%; height: 420px;
+    border-radius: 16px;
+    border: 1px solid rgba(80,140,220,0.25);
+    cursor: crosshair;
+    display: block;
+    background: #010a16;
+  }
+  .constellation-info {
+    margin-top: 16px;
+    background: rgba(20,50,100,0.4);
+    border: 1px solid rgba(80,140,220,0.2);
+    border-radius: 12px;
+    padding: 16px 20px;
+    font-size: 13px; color: #88bce8;
+    line-height: 1.7;
+    min-height: 80px;
+  }
+  .constellation-info strong { color: #c8e8ff; }
+  .cons-select {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    margin-bottom: 16px; justify-content: center;
+  }
+  .cons-tag {
+    background: rgba(30,70,140,0.4);
+    border: 1px solid rgba(80,140,220,0.3);
+    color: #88bce8; font-size: 11px;
+    padding: 5px 12px; border-radius: 14px;
+    cursor: pointer; transition: all 0.25s;
+  }
+  .cons-tag:hover, .cons-tag.active {
+    background: rgba(50,120,220,0.5);
+    border-color: rgba(140,200,255,0.6);
+    color: #e0f0ff;
+  }
+
+  /* Mandala */
+  #mandala-canvas {
+    display: block; margin: 0 auto 20px;
+    border-radius: 50%;
+    border: 1px solid rgba(80,140,220,0.25);
+    cursor: none;
+  }
+  .mandala-controls {
+    display: flex; flex-wrap: wrap; gap: 12px;
+    justify-content: center; margin-bottom: 16px;
+  }
+  .ctrl-group { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  .ctrl-group label { font-size: 11px; color: #5a90c0; }
+  input[type=range] {
+    accent-color: #4a90e2;
+    width: 100px;
+  }
+  .color-picks { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .color-dot {
+    width: 22px; height: 22px; border-radius: 50%;
+    cursor: pointer; border: 2px solid transparent;
+    transition: all 0.2s;
+  }
+  .color-dot.active { border-color: #e0f0ff; transform: scale(1.2); }
+  .mandala-btn {
+    background: rgba(30,70,140,0.4);
+    border: 1px solid rgba(80,140,220,0.3);
+    color: #88bce8; font-size: 12px;
+    padding: 8px 20px; border-radius: 20px;
+    cursor: pointer; transition: all 0.25s;
+    margin: 4px;
+  }
+  .mandala-btn:hover { background: rgba(50,120,220,0.5); color: #e0f0ff; }
+
+  /* Books */
+  .bookshelf {
+    background: rgba(8,20,45,0.6);
+    border: 1px solid rgba(60,110,190,0.25);
+    border-radius: 14px;
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+  .shelf-row {
+    display: flex; gap: 8px; flex-wrap: wrap;
+    justify-content: center; margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid rgba(60,110,190,0.2);
+  }
+  .book {
+    width: 36px; min-height: 100px;
+    border-radius: 3px 6px 6px 3px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+    transition: all 0.25s;
+    border-left: 3px solid rgba(0,0,0,0.3);
+    writing-mode: vertical-rl;
+    font-size: 9px;
+    font-weight: 500;
+    text-align: center;
+    padding: 6px 2px;
+    overflow: hidden;
+    color: rgba(255,255,255,0.85);
+  }
+  .book:hover { transform: translateY(-8px) scale(1.05); filter: brightness(1.2); }
+  .book-info {
+    background: rgba(20,50,100,0.5);
+    border: 1px solid rgba(80,140,220,0.25);
+    border-radius: 12px;
+    padding: 18px 22px;
+    font-size: 13px; color: #88bce8;
+    line-height: 1.8;
+  }
+  .book-info strong { color: #c8e8ff; font-size: 15px; display: block; margin-bottom: 4px; }
+
+  /* Flowers */
+  #flower-garden {
+    width: 100%; height: 400px;
+    border-radius: 16px;
+    border: 1px solid rgba(80,140,220,0.25);
+    background: linear-gradient(to bottom, #010a16 0%, #04122a 60%, #06183a 100%);
+    cursor: crosshair;
+    display: block;
+  }
+  .flower-msg {
+    text-align: center; font-size: 12px; color: #5a90c0;
+    margin-top: 12px; font-style: italic;
+  }
+
+  /* Quote */
+  .quote-card {
+    background: rgba(15,35,80,0.5);
+    border: 1px solid rgba(80,140,220,0.2);
+    border-radius: 14px; padding: 28px 28px;
+    margin-bottom: 16px; cursor: pointer;
+    transition: all 0.3s;
+  }
+  .quote-card:hover {
+    border-color: rgba(120,180,255,0.4);
+    background: rgba(20,50,110,0.55);
+  }
+  .quote-text {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 17px; color: #b0d8ff;
+    line-height: 1.8; margin-bottom: 12px;
+  }
+  .quote-author { font-size: 12px; color: #5a90c0; letter-spacing: 1px; }
+  .quote-hint { text-align: center; font-size: 11px; color: #3a6090; margin-top: 8px; }
+</style>
+
+<div id="app">
+  <canvas id="starfield"></canvas>
+
+  <!-- Welcome -->
+  <div id="welcome">
+    <div class="welcome-title">🌙 Shubhi's Universe</div>
+    <div class="welcome-sub">a little world made just for you</div>
+    <div style="display:flex;gap:30px;margin-bottom:40px;font-size:28px;">✨ 📚 🌸 🌀</div>
+    <button class="enter-btn" onclick="enterUniverse()">Enter your universe →</button>
+  </div>
+
+  <!-- Nav -->
+  <div id="nav" style="display:none;">
+    <button class="nav-btn active" onclick="showTab('sky',this)">🌌 Sky</button>
+    <button class="nav-btn" onclick="showTab('mandala',this)">🌀 Mandala</button>
+    <button class="nav-btn" onclick="showTab('books',this)">📚 Books</button>
+    <button class="nav-btn" onclick="showTab('flowers',this)">🌸 Flowers</button>
+    <button class="nav-btn" onclick="showTab('quotes',this)">💙 Quotes</button>
+  </div>
+
+  <!-- Sky Section -->
+  <div id="sky" class="section active" style="display:none;">
+    <div class="sec-title">Sky Therapy</div>
+    <div class="sec-sub">click a constellation to explore it ✨</div>
+    <div class="cons-select" id="consSelect"></div>
+    <canvas id="sky-canvas" width="660" height="420"></canvas>
+    <div class="constellation-info" id="consInfo">
+      <strong>Welcome to your sky, Shubhi.</strong><br>
+      Select a constellation above or hover over the stars. The night sky has always been humanity's greatest story — and it's here, just for you.
+    </div>
+  </div>
+
+  <!-- Mandala Section -->
+  <div id="mandala" class="section" style="display:none;">
+    <div class="sec-title">Mandala Studio</div>
+    <div class="sec-sub">move your cursor over the canvas to paint ✨</div>
+    <canvas id="mandala-canvas" width="580" height="580" style="max-width:100%;"></canvas>
+    <div class="mandala-controls">
+      <div class="ctrl-group">
+        <label>symmetry</label>
+        <input type="range" id="symSlider" min="4" max="16" value="8">
+        <span id="symVal" style="font-size:11px;color:#5a90c0;">8</span>
+      </div>
+      <div class="ctrl-group">
+        <label>size</label>
+        <input type="range" id="sizeSlider" min="2" max="14" value="5">
+      </div>
+      <div class="ctrl-group">
+        <label>color</label>
+        <div class="color-picks" id="colorPicks"></div>
+      </div>
+    </div>
+    <div style="text-align:center;">
+      <button class="mandala-btn" onclick="clearMandala()">✦ clear canvas</button>
+      <button class="mandala-btn" onclick="autoMandala()">✦ auto-bloom</button>
+    </div>
+  </div>
+
+  <!-- Books Section -->
+  <div id="books" class="section" style="display:none;">
+    <div class="sec-title">Book Nook</div>
+    <div class="sec-sub">click a book to read its story 📖</div>
+    <div class="bookshelf">
+      <div class="shelf-row" id="shelf1"></div>
+      <div class="shelf-row" id="shelf2"></div>
+    </div>
+    <div class="book-info" id="bookInfo">
+      <strong>Your shelf awaits.</strong>
+      Pick up any book and let its world pull you in. Stories are how we live a thousand lives.
+    </div>
+  </div>
+
+  <!-- Flowers Section -->
+  <div id="flowers" class="section" style="display:none;">
+    <div class="sec-title">Moonlit Garden</div>
+    <div class="sec-sub">click anywhere to grow flowers 🌸</div>
+    <canvas id="flower-garden" width="660" height="400"></canvas>
+    <div class="flower-msg">every click blooms a new flower just for you 💙</div>
+  </div>
+
+  <!-- Quotes Section -->
+  <div id="quotes" class="section" style="display:none;">
+    <div class="sec-title">Words for Shubhi</div>
+    <div class="sec-sub">tap a card to receive a new thought 💙</div>
+    <div id="quotesContainer"></div>
+  </div>
+</div>
+
+<script>
+// ============ STAR FIELD ============
+const sfCanvas = document.getElementById('starfield');
+const sfCtx = sfCanvas.getContext('2d');
+let stars = [];
+
+function initStars() {
+  sfCanvas.width = window.innerWidth;
+  sfCanvas.height = window.innerHeight;
+  stars = [];
+  for (let i = 0; i < 280; i++) {
+    stars.push({
+      x: Math.random() * sfCanvas.width,
+      y: Math.random() * sfCanvas.height,
+      r: Math.random() * 1.4 + 0.3,
+      a: Math.random(),
+      speed: Math.random() * 0.012 + 0.004,
+      phase: Math.random() * Math.PI * 2
+    });
+  }
+}
+
+function animStars() {
+  sfCtx.clearRect(0, 0, sfCanvas.width, sfCanvas.height);
+  const t = Date.now() / 1000;
+  stars.forEach(s => {
+    const alpha = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(t * s.speed * 6 + s.phase));
+    sfCtx.beginPath();
+    sfCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    sfCtx.fillStyle = `rgba(180,220,255,${alpha})`;
+    sfCtx.fill();
+  });
+  requestAnimationFrame(animStars);
+}
+
+initStars();
+animStars();
+window.addEventListener('resize', initStars);
+
+// ============ NAV ============
+function enterUniverse() {
+  document.getElementById('welcome').style.display = 'none';
+  document.getElementById('nav').style.display = 'flex';
+  showTab('sky', document.querySelector('.nav-btn'));
+}
+
+function showTab(name, btn) {
+  document.querySelectorAll('.section').forEach(s => s.style.display = 'none');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  const sec = document.getElementById(name);
+  if (sec) sec.style.display = 'block';
+  if (btn) btn.classList.add('active');
+}
+
+// ============ CONSTELLATIONS ============
+const constellations = [
+  {
+    name: 'Orion', emoji: '⭐',
+    desc: 'The Hunter — one of the most recognizable constellations. Visible in winter skies, Orion contains two of the brightest stars in the night sky: Betelgeuse (a red supergiant) and Rigel (a blue supergiant). The three-star belt points to Sirius.',
+    stars: [[180,80],[220,130],[190,180],[160,220],[230,220],[200,270],[200,320],[160,360],[240,360]],
+    lines: [[0,1],[1,2],[2,3],[2,4],[2,5],[5,6],[6,7],[6,8]]
+  },
+  {
+    name: 'Cassiopeia', emoji: '👑',
+    desc: 'The Queen — a W-shaped constellation named after the vain queen of Ethiopian mythology. It is circumpolar, meaning it never sets below the horizon in northern latitudes. Cassiopeia\'s distinctive W shape makes it easy to spot near Polaris.',
+    stars: [[100,180],[190,120],[280,180],[370,120],[460,180]],
+    lines: [[0,1],[1,2],[2,3],[3,4]]
+  },
+  {
+    name: 'Ursa Minor', emoji: '🐻',
+    desc: 'The Little Bear — home to Polaris, the North Star, which sits almost exactly above Earth\'s North Pole. For millennia, sailors and travelers have used it to find north. The seven stars form the Little Dipper, with Polaris at the tip of its handle.',
+    stars: [[330,80],[290,130],[250,170],[220,200],[260,240],[300,260],[340,240]],
+    lines: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,3]]
+  },
+  {
+    name: 'Lyra', emoji: '🎵',
+    desc: 'The Lyre — a small but stunning constellation containing Vega, one of the brightest stars in the sky and part of the Summer Triangle. In mythology, Lyra was the harp of Orpheus. Vega will become Earth\'s pole star in about 14,000 years.',
+    stars: [[330,100],[290,160],[310,230],[360,260],[400,230],[420,160]],
+    lines: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,1],[1,5]]
+  },
+  {
+    name: 'Leo', emoji: '🦁',
+    desc: 'The Lion — a majestic spring constellation. Its brightest star Regulus sits at the lion\'s heart and is one of the brightest stars in the night sky. The backward question-mark shape forms the lion\'s mane. Look for Leo near the ecliptic where planets travel.',
+    stars: [[140,120],[180,160],[200,220],[230,280],[310,260],[370,220],[400,150],[350,120],[280,130]],
+    lines: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,8],[8,1]]
+  }
+];
+
+let activeCons = 0;
+const skyCanvas = document.getElementById('sky-canvas');
+const skyCtx = skyCanvas.getContext('2d');
+
+function buildConsSelect() {
+  const el = document.getElementById('consSelect');
+  constellations.forEach((c, i) => {
+    const btn = document.createElement('span');
+    btn.className = 'cons-tag' + (i === 0 ? ' active' : '');
+    btn.textContent = c.emoji + ' ' + c.name;
+    btn.onclick = () => {
+      document.querySelectorAll('.cons-tag').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeCons = i;
+      drawSky();
+      document.getElementById('consInfo').innerHTML = `<strong>${c.name}</strong><br>${c.desc}`;
+    };
+    el.appendChild(btn);
+  });
+}
+
+function drawSky() {
+  const W = skyCanvas.width, H = skyCanvas.height;
+  skyCtx.clearRect(0, 0, W, H);
+
+  // background stars
+  for (let i = 0; i < 120; i++) {
+    const x = (i * 137.508) % W;
+    const y = (i * 89.3) % H;
+    const r = Math.random() * 0.8 + 0.2;
+    skyCtx.beginPath();
+    skyCtx.arc(x, y, r, 0, Math.PI * 2);
+    skyCtx.fillStyle = `rgba(160,200,255,${0.2 + Math.random() * 0.5})`;
+    skyCtx.fill();
+  }
+
+  const c = constellations[activeCons];
+  const offsetX = (W - 500) / 2;
+  const offsetY = 30;
+
+  // draw lines
+  skyCtx.strokeStyle = 'rgba(100,160,255,0.35)';
+  skyCtx.lineWidth = 1;
+  skyCtx.setLineDash([4, 4]);
+  c.lines.forEach(([a, b]) => {
+    skyCtx.beginPath();
+    skyCtx.moveTo(c.stars[a][0] + offsetX, c.stars[a][1] + offsetY);
+    skyCtx.lineTo(c.stars[b][0] + offsetX, c.stars[b][1] + offsetY);
+    skyCtx.stroke();
+  });
+  skyCtx.setLineDash([]);
+
+  // draw stars
+  c.stars.forEach(([x, y], i) => {
+    const sx = x + offsetX, sy = y + offsetY;
+    // glow
+    const grad = skyCtx.createRadialGradient(sx, sy, 0, sx, sy, 12);
+    grad.addColorStop(0, 'rgba(180,220,255,0.4)');
+    grad.addColorStop(1, 'transparent');
+    skyCtx.fillStyle = grad;
+    skyCtx.beginPath();
+    skyCtx.arc(sx, sy, 12, 0, Math.PI * 2);
+    skyCtx.fill();
+    // star
+    skyCtx.beginPath();
+    skyCtx.arc(sx, sy, 3.5, 0, Math.PI * 2);
+    skyCtx.fillStyle = '#c8e8ff';
+    skyCtx.fill();
+  });
+}
+
+buildConsSelect();
+
+// ============ MANDALA ============
+const mCanvas = document.getElementById('mandala-canvas');
+const mCtx = mCanvas.getContext('2d');
+let isDrawing = false;
+let mColor = '#4a90e2';
+let symmetry = 8;
+let brushSize = 5;
+let autoBloomRunning = false;
+
+const mColors = ['#4a90e2','#7eb8f7','#a8d4ff','#c4e5ff','#9b59b6','#e91e8c','#00bcd4','#81d4fa','#f8bbd9','#ffffff'];
+
+function buildColorPicks() {
+  const el = document.getElementById('colorPicks');
+  mColors.forEach((col, i) => {
+    const d = document.createElement('div');
+    d.className = 'color-dot' + (i===0?' active':'');
+    d.style.background = col;
+    d.onclick = () => {
+      document.querySelectorAll('.color-dot').forEach(x => x.classList.remove('active'));
+      d.classList.add('active');
+      mColor = col;
+    };
+    el.appendChild(d);
+  });
+}
+
+function drawMandalaPoint(x, y) {
+  const cx = mCanvas.width / 2, cy = mCanvas.height / 2;
+  const dx = x - cx, dy = y - cy;
+  const angle = Math.atan2(dy, dx);
+  const dist = Math.sqrt(dx*dx + dy*dy);
+  mCtx.globalAlpha = 0.7;
+  for (let i = 0; i < symmetry; i++) {
+    const a = angle + (i * 2 * Math.PI / symmetry);
+    const px = cx + dist * Math.cos(a);
+    const py = cy + dist * Math.sin(a);
+    mCtx.beginPath();
+    mCtx.arc(px, py, brushSize, 0, Math.PI * 2);
+    mCtx.fillStyle = mColor;
+    mCtx.fill();
+    // mirror
+    const a2 = -angle + (i * 2 * Math.PI / symmetry);
+    const px2 = cx + dist * Math.cos(a2);
+    const py2 = cy + dist * Math.sin(a2);
+    mCtx.beginPath();
+    mCtx.arc(px2, py2, brushSize, 0, Math.PI * 2);
+    mCtx.fillStyle = mColor;
+    mCtx.fill();
+  }
+  mCtx.globalAlpha = 1;
+}
+
+function clearMandala() {
+  autoBloomRunning = false;
+  mCtx.clearRect(0, 0, mCanvas.width, mCanvas.height);
+  // draw center guide circle
+  mCtx.strokeStyle = 'rgba(80,120,200,0.1)';
+  mCtx.lineWidth = 0.5;
+  for (let r = 40; r < 280; r += 40) {
+    mCtx.beginPath();
+    mCtx.arc(290, 290, r, 0, Math.PI * 2);
+    mCtx.stroke();
+  }
+}
+
+function autoMandala() {
+  autoBloomRunning = true;
+  let angle = 0;
+  let r = 20;
+  const cx = mCanvas.width/2, cy = mCanvas.height/2;
+  const colorCycle = [...mColors];
+  let ci = 0;
+  let step = 0;
+
+  function bloom() {
+    if (!autoBloomRunning) return;
+    mColor = colorCycle[ci % colorCycle.length];
+    for (let i = 0; i < 3; i++) {
+      const x = cx + r * Math.cos(angle);
+      const y = cy + r * Math.sin(angle);
+      drawMandalaPoint(x, y);
+      angle += 0.08;
+    }
+    r = 20 + 220 * (0.5 + 0.5 * Math.sin(step * 0.02));
+    step++;
+    if (step % 40 === 0) ci++;
+    if (step < 800) requestAnimationFrame(bloom);
+    else autoBloomRunning = false;
+  }
+  bloom();
+}
+
+mCanvas.addEventListener('mouseenter', () => isDrawing = true);
+mCanvas.addEventListener('mouseleave', () => isDrawing = false);
+mCanvas.addEventListener('mousemove', e => {
+  if (!isDrawing) return;
+  const rect = mCanvas.getBoundingClientRect();
+  const scaleX = mCanvas.width / rect.width;
+  const scaleY = mCanvas.height / rect.height;
+  drawMandalaPoint((e.clientX - rect.left) * scaleX, (e.clientY - rect.top) * scaleY);
+});
+mCanvas.addEventListener('click', e => {
+  const rect = mCanvas.getBoundingClientRect();
+  const scaleX = mCanvas.width / rect.width;
+  const scaleY = mCanvas.height / rect.height;
+  drawMandalaPoint((e.clientX - rect.left) * scaleX, (e.clientY - rect.top) * scaleY);
+});
+mCanvas.addEventListener('touchmove', e => {
+  e.preventDefault();
+  const rect = mCanvas.getBoundingClientRect();
+  const t = e.touches[0];
+  const scaleX = mCanvas.width / rect.width;
+  const scaleY = mCanvas.height / rect.height;
+  drawMandalaPoint((t.clientX - rect.left) * scaleX, (t.clientY - rect.top) * scaleY);
+}, { passive: false });
+
+document.getElementById('symSlider').addEventListener('input', function() {
+  symmetry = parseInt(this.value);
+  document.getElementById('symVal').textContent = symmetry;
+});
+document.getElementById('sizeSlider').addEventListener('input', function() {
+  brushSize = parseInt(this.value);
+});
+
+buildColorPicks();
+clearMandala();
+
+// ============ BOOKS ============
+const books = [
+  { title: 'The Little Prince', author: 'Antoine de Saint-Exupéry', color: '#1a4a8a', height: 110,
+    note: '"It is only with the heart that one can see rightly; what is essential is invisible to the eye." — A timeless meditation on loneliness, love, and what truly matters.' },
+  { title: 'Stardust', author: 'Neil Gaiman', color: '#2d3a7a', height: 105,
+    note: '"He had just begun to think about running away, when he thought about stars." — A fairy tale for adults about magic, identity, and falling stars that are more than they seem.' },
+  { title: 'The Midnight Library', author: 'Matt Haig', color: '#1a5c6e', height: 118,
+    note: '"Between life and death there is a library. Between every book is a different life you could have lived." — A luminous novel about second chances and finding meaning.' },
+  { title: 'A Thousand Splendid Suns', author: 'Khaled Hosseini', color: '#3a1a6e', height: 125,
+    note: '"Like a compass needle that points north, a man\'s accusing finger always finds a woman." — A devastating and beautiful story of friendship, endurance, and resilience.' },
+  { title: 'The Alchemist', author: 'Paulo Coelho', color: '#1a5c2e', height: 100,
+    note: '"And, when you want something, all the universe conspires in helping you to achieve it." — A philosophical adventure about pursuing your personal legend.' },
+  { title: 'Celestial Bodies', author: 'Jokha Alharthi', color: '#5c1a3a', height: 108,
+    note: 'Winner of the International Booker Prize. A lyrical portrait of three sisters in an Omani village, weaving past and present, stars and earth, longing and belonging.' },
+  { title: 'When Stars Are Scattered', author: 'Victoria Jamieson', color: '#1a3a6e', height: 112,
+    note: 'A graphic memoir of resilience, brotherhood, and finding hope in the darkest of circumstances — a story lit from within by the human spirit.' },
+  { title: 'The House in the Cerulean Sea', author: 'TJ Klune', color: '#0d4a5c', height: 120,
+    note: '"All you have to do is take a chance." — A cozy, warm-hearted fantasy full of found family, gentle magic, and the quiet courage of ordinary kindness.' },
+  { title: 'Flowers for Algernon', author: 'Daniel Keyes', color: '#4a2d0d', height: 103,
+    note: 'A haunting, deeply moving story told through diary entries. Charlie Gordon\'s journey — from innocence to genius and back — will stay with you forever.' },
+  { title: 'The Night Circus', author: 'Erin Morgenstern', color: '#1a1a3a', height: 115,
+    note: '"The circus arrives without warning." — A lush, dreamlike love story set inside a magical black-and-white circus that only appears at night. Pure enchantment.' },
+  { title: 'Piranesi', author: 'Susanna Clarke', color: '#2d1a5c', height: 95,
+    note: '"The Beauty of the House is immeasurable; its Kindness infinite." — A singular, mysterious novel about memory, identity, and a labyrinthine world of infinite halls.' },
+  { title: 'Pachinko', author: 'Min Jin Lee', color: '#3a0d0d', height: 130,
+    note: '"History has failed us, but no matter." — An epic multigenerational saga of a Korean family in Japan. About identity, sacrifice, love, and the weight of history.' },
+];
+
+function buildShelf() {
+  const shelf1 = document.getElementById('shelf1');
+  const shelf2 = document.getElementById('shelf2');
+  books.forEach((b, i) => {
+    const el = document.createElement('div');
+    el.className = 'book';
+    el.style.background = b.color;
+    el.style.height = b.height + 'px';
+    el.textContent = b.title;
+    el.onclick = () => {
+      document.getElementById('bookInfo').innerHTML = `<strong>${b.title}</strong><em style="font-size:12px;color:#5a90c0;display:block;margin-bottom:8px;">by ${b.author}</em>${b.note}`;
+    };
+    (i < 6 ? shelf1 : shelf2).appendChild(el);
+  });
+}
+buildShelf();
+
+// ============ FLOWER GARDEN ============
+const fCanvas = document.getElementById('flower-garden');
+const fCtx = fCanvas.getContext('2d');
+let flowers = [];
+
+function drawFlower(x, y, size, petals, color1, color2, angle) {
+  fCtx.save();
+  fCtx.translate(x, y);
+  fCtx.rotate(angle);
+
+  // stem
+  fCtx.beginPath();
+  fCtx.moveTo(0, size * 0.5);
+  fCtx.quadraticCurveTo(size * 0.15, size * 1.2, 0, size * 2);
+  fCtx.strokeStyle = 'rgba(40,140,60,0.7)';
+  fCtx.lineWidth = 2;
+  fCtx.stroke();
+
+  // petals
+  for (let i = 0; i < petals; i++) {
+    fCtx.save();
+    fCtx.rotate((i / petals) * Math.PI * 2);
+    fCtx.beginPath();
+    fCtx.ellipse(0, -size * 0.85, size * 0.3, size * 0.6, 0, 0, Math.PI * 2);
+    fCtx.fillStyle = color1;
+    fCtx.globalAlpha = 0.85;
+    fCtx.fill();
+    fCtx.restore();
+  }
+
+  // center
+  fCtx.beginPath();
+  fCtx.arc(0, 0, size * 0.28, 0, Math.PI * 2);
+  fCtx.fillStyle = color2;
+  fCtx.globalAlpha = 1;
+  fCtx.fill();
+
+  fCtx.restore();
+}
+
+function redrawGarden() {
+  fCtx.clearRect(0, 0, fCanvas.width, fCanvas.height);
+  // ground glow
+  const grad = fCtx.createLinearGradient(0, 300, 0, 400);
+  grad.addColorStop(0, 'transparent');
+  grad.addColorStop(1, 'rgba(10,30,80,0.5)');
+  fCtx.fillStyle = grad;
+  fCtx.fillRect(0, 0, fCanvas.width, fCanvas.height);
+
+  flowers.forEach(f => {
+    drawFlower(f.x, f.y, f.size, f.petals, f.color1, f.color2, f.angle);
+  });
+}
+
+const flowerColors = [
+  ['rgba(100,160,255,0.85)','#f8f0a0'],
+  ['rgba(180,120,255,0.85)','#ffd6b8'],
+  ['rgba(255,160,200,0.85)','#fff0a0'],
+  ['rgba(140,220,255,0.85)','#e0f8d0'],
+  ['rgba(200,180,255,0.85)','#fff0c0'],
+  ['rgba(80,200,180,0.85)','#fff0a0'],
+];
+
+fCanvas.addEventListener('click', e => {
+  const rect = fCanvas.getBoundingClientRect();
+  const x = (e.clientX - rect.left) * (fCanvas.width / rect.width);
+  const y = (e.clientY - rect.top) * (fCanvas.height / rect.height);
+  const col = flowerColors[Math.floor(Math.random() * flowerColors.length)];
+  flowers.push({
+    x, y,
+    size: 14 + Math.random() * 18,
+    petals: 5 + Math.floor(Math.random() * 5),
+    color1: col[0], color2: col[1],
+    angle: Math.random() * Math.PI
+  });
+  redrawGarden();
+});
+
+redrawGarden();
+
+// ============ QUOTES ============
+const allQuotes = [
+  { text: "The sky is not the limit. Your mind is.", author: "— Marilyn Monroe" },
+  { text: "She is both hellfire and holy water. And the flavor you taste depends on how you have lived.", author: "— Nikita Gill" },
+  { text: "I am made of stardust and moonbeams and the spaces between your words.", author: "— unknown" },
+  { text: "Read. Read. Read. Just don't read one type of book. Read different books by various authors so that you develop different styles.", author: "— R.L. Stine" },
+  { text: "Stars can't shine without darkness.", author: "— D.H. Sidebottom" },
+  { text: "She needed a hero, so that's what she became.", author: "— unknown" },
+  { text: "The flower that blooms in adversity is the most rare and beautiful of all.", author: "— Walt Disney (Mulan)" },
+  { text: "Look up at the stars and not down at your feet. Try to make sense of what you see, and wonder about what makes the universe exist.", author: "— Stephen Hawking" },
+  { text: "You are allowed to be both a masterpiece and a work in progress simultaneously.", author: "— Sophia Bush" },
+  { text: "The mandala of your life is always being drawn. Each day adds a new circle, a new petal. Trust the pattern.", author: "— unknown" },
+  { text: "Books are a uniquely portable magic.", author: "— Stephen King" },
+  { text: "Even the darkest night will end and the sun will rise.", author: "— Victor Hugo" },
+  { text: "Dwell in possibility.", author: "— Emily Dickinson" },
+  { text: "I took a deep breath and listened to the old brag of my heart: I am, I am, I am.", author: "— Sylvia Plath, The Bell Jar" },
+  { text: "We are all just stars that have people names.", author: "— unknown" },
+];
+
+let quoteIndices = [...Array(allQuotes.length).keys()].sort(() => Math.random() - 0.5);
+let qi = 0;
+
+function buildQuotes() {
+  const container = document.getElementById('quotesContainer');
+  // show 3 at a time
+  [0,1,2].forEach(i => {
+    const card = document.createElement('div');
+    card.className = 'quote-card';
+    card.id = 'qcard' + i;
+    const q = allQuotes[quoteIndices[qi % allQuotes.length]];
+    qi++;
+    card.innerHTML = `<div class="quote-text">"${q.text}"</div><div class="quote-author">${q.author}</div>`;
+    card.onclick = () => {
+      const nq = allQuotes[quoteIndices[qi % allQuotes.length]];
+      qi++;
+      card.innerHTML = `<div class="quote-text">"${nq.text}"</div><div class="quote-author">${nq.author}</div>`;
+    };
+    container.appendChild(card);
+  });
+  const hint = document.createElement('div');
+  hint.className = 'quote-hint';
+  hint.textContent = 'tap any card for a new quote 💙';
+  container.appendChild(hint);
+}
+
+buildQuotes();
+
+// init sky after a tick
+setTimeout(() => { drawSky(); }, 100);
+</script>
